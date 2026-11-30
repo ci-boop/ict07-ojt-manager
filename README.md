@@ -10,7 +10,7 @@ Enterprise full-stack web application built with **Django 5.1**, **MySQL (3NF)**
 * **Honors Module 1 (+5 Pts) — Automated PDF/CSV Reporting Engine:** Server-side generation of verified Daily Time Record (DTR) exports in `.csv` and `.pdf` (ReportLab) formats.
 * **Honors Module 2 (+5 Pts) — API Rate Limiting & Security Audit Middleware:** Per-IP request throttling (`429 Too Many Requests` above 60 req/min) and automated audit logging of state-changing mentor/report actions.
 
-## Local Setup Instructions
+## First-Time Local Setup Instructions
 1. **Clone the Repository:**
    ```bash
    git clone https://github.com/ci-boop/ict07-ojt-manager.git
@@ -39,6 +39,17 @@ Enterprise full-stack web application built with **Django 5.1**, **MySQL (3NF)**
    python backend/manage.py runserver
    ```
    Open `[http://127.0.0.1:8000/](http://127.0.0.1:8000/)` in your browser.
+
+## Syncing Latest Updates (For Groupmates)
+If you already cloned the repository earlier, pull the latest commits and refresh your local database before running the server:
+```bash
+git pull origin main
+source venv/Scripts/activate
+pip install -r requirements.txt
+python backend/manage.py migrate
+python backend/manage.py flush --no-input && python backend/manage.py seed_data
+```
+*(Alternatively, re-import the updated `database_seed.sql` into `ojt_manager_db` via phpMyAdmin.)*
 
 ## Demo Login Credentials
 | Role | Username | Password |
