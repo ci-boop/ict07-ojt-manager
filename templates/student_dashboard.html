@@ -1,0 +1,205 @@
+{% extends 'base.html' %}
+{% block title %}Trainee Dashboard | OJT Manager{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-8">
+        <div class="card stat-card shadow-sm h-100">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                    <div>
+                        <span class="badge bg-primary-subtle text-primary mb-1">{{ profile.student_id_number }}</span>
+                        <h4 class="fw-bold mb-0">{{ profile.company_name }}</h4>
+                        <p class="text-muted small mb-0">Department: {{ profile.department }} &bull; Mentor: {{ profile.mentor.get_full_name|default:profile.mentor.username }}</p>
+                    </div>
+                    <button id="clockToggleBtn"
+                            data-open="{{ open_shift|yesno:'true,false' }}"
+                            class="btn {% if open_shift %}btn-danger{% else %}btn-success{% endif %} fw-semibold px-4">
+                        {% if open_shift %}Clock Out Now{% else %}Clock In Now{% endif %}
+                    </button>
+                </div>
+
+                <div class="d-flex justify-content-between small fw-semibold mb-1">
+                    <span>Approved OJT Progress ({{ approved_hours }} / {{ profile.required_hours }} hrs)</span>
+                    <span>{{ completion_pct }}%</span>
+                </div>
+                <div class="progress mb-2">
+                    <div id="ojtProgressBar"
+                         class="progress-bar bg-success fw-semibold"
+                         role="progressbar"
+                         data-progress="{{ completion_pct }}"
+                         aria-valuenow="{{ completion_pct }}"
+                         aria-valuemin="0"
+                         aria-valuemax="100">
+                        {{ completion_pct }}%
+                    </div>
+                </div>
+                <div class="small text-muted">Pending Verification: <strong>{{ pending_hours }} hrs</strong></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+        <div class="card stat-card shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="fw-bold mb-3">Hours Completion Overview</h6>
+                <div class="chart-wrapper" style="height: 170px;">
+                    <canvas id="hoursAnalyticsChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Daily Task Logs Section -->
+    <div class="col-12 col-xl-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold mb-0">Daily Time & Task Logs</h5>
+                <button class="btn btn-primary btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#addLogModal">
+                    + Log Completed Shift
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Date</th>
+                                <th>Time In / Out</th>
+                                <th>Hours</th>
+                                <th>Task Description</th>
+                                <th>Status</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentLogsTableBody">
+                            {% for log in logs %}
+                            <tr id="log-row-{{ log.id }}">
+                                <td class="text-nowrap">{{ log.log_date|date:"Y-m-d" }}</td>
+                                <td class="text-nowrap small">{{ log.time_in|time:"h:i A" }} - {% if log.time_out %}{{ log.time_out|time:"h:i A" }}{% else %}In Progress{% endif %}</td>
+                                <td class="fw-semibold">{{ log.rendered_hours }}</td>
+                                <td>
+                                    <div>{{ log.task_description }}</div>
+                                    {% if log.mentor_remarks %}
+                                    <div class="small text-muted">Mentor: {{ log.mentor_remarks }}</div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if log.status == 'APPROVED' %}
+                                    <span class="badge bg-success">APPROVED</span>
+                                    {% elif log.status == 'REJECTED' %}
+                                    <span class="badge bg-danger">REJECTED</span>
+                                    {% else %}
+                                    <span class="badge bg-warning text-dark">PENDING</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    {% if log.status == 'PENDING' %}
+                                    <button class="btn btn-outline-danger btn-sm btn-delete-log" data-log-id="{{ log.id }}">Delete</button>
+                                    {% else %}
+                                    <span class="text-muted small">Locked</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr id="emptyLogsRow">
+                                <td colspan="6" class="text-center text-muted py-4">No daily logs recorded yet. Click "Clock In Now" or "+ Log Completed Shift".</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Weekly PDF Reports Section -->
+    <div class="col-12 col-xl-4">
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="fw-bold mb-0">Upload Weekly PDF Report</h5>
+            </div>
+            <div class="card-body">
+                <form id="weeklyReportForm" novalidate>
+                    <div class="mb-3">
+                        <label for="weekNumberInput" class="form-label small fw-semibold">Week Number (1–52)</label>
+                        <input type="number" class="form-control" id="weekNumberInput" name="week_number" min="1" max="52" required>
+                        <div class="invalid-feedback">Enter a valid week number between 1 and 52.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="pdfFileInput" class="form-label small fw-semibold">PDF Document (Max 5 MB)</label>
+                        <input type="file" class="form-control" id="pdfFileInput" name="pdf_file" accept="application/pdf,.pdf" required>
+                        <div class="invalid-feedback">Select a valid PDF file under 5 MB.</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold">Upload Weekly PDF</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h6 class="fw-bold mb-0">Submitted Weekly Reports</h6>
+            </div>
+            <ul class="list-group list-group-flush" id="weeklyReportsList">
+                {% for report in reports %}
+                <li class="list-group-item d-flex justify-content-between align-items-center" id="report-item-{{ report.week_number }}">
+                    <div>
+                        <a href="{{ report.pdf_file.url }}" target="_blank" class="fw-semibold text-decoration-none">Week {{ report.week_number }} Report (PDF)</a>
+                        <div class="small text-muted">Uploaded {{ report.uploaded_at|date:"Y-m-d H:i" }}</div>
+                    </div>
+                    <span class="badge {% if report.milestone_grade %}bg-success{% else %}bg-secondary{% endif %}">
+                        {% if report.milestone_grade %}{{ report.milestone_grade }}%{% else %}Ungraded{% endif %}
+                    </span>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-muted small text-center py-3" id="emptyReportsItem">No weekly reports uploaded yet.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- Add Daily Log Modal -->
+<div class="modal fade" id="addLogModal" tabindex="-1" aria-labelledby="addLogModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="createLogForm" novalidate>
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="addLogModalLabel">Submit Daily Task Log</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="logDateInput" class="form-label fw-semibold">Date</label>
+                        <input type="date" class="form-control" id="logDateInput" required>
+                        <div class="invalid-feedback">Please choose a log date.</div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label for="timeInInput" class="form-label fw-semibold">Time In</label>
+                            <input type="time" class="form-control" id="timeInInput" required>
+                            <div class="invalid-feedback">Required.</div>
+                        </div>
+                        <div class="col-6">
+                            <label for="timeOutInput" class="form-label fw-semibold">Time Out</label>
+                            <input type="time" class="form-control" id="timeOutInput" required>
+                            <div class="invalid-feedback">Must be after Time In.</div>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label for="taskDescInput" class="form-label fw-semibold">Tasks Accomplished (min. 10 chars)</label>
+                        <textarea class="form-control" id="taskDescInput" rows="3" minlength="10" required placeholder="Describe tasks completed during this shift..."></textarea>
+                        <div class="invalid-feedback">Please provide at least 10 characters describing your tasks.</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary fw-semibold">Submit Log</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+:root {
+    --brand-primary: #1e3a8a;
+    --brand-accent: #2563eb;
+    --surface-bg: #f8fafc;
+    --card-border: #e2e8f0;
+}
+
+html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+    background-color: var(--surface-bg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.navbar-brand-custom {
+    background-color: var(--brand-primary);
+}
+
+.stat-card {
+    border: 1px solid var(--card-border);
+    border-radius: 0.75rem;
+    transition: transform 0.15s ease-in-out;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+}
+
+.progress {
+    height: 1.25rem;
+    border-radius: 0.5rem;
+}
+
+.chart-wrapper {
+    position: relative;
+    height: 300px;
+    width: 100%;
+}
+
+@media (max-width: 576px) {
+    .chart-wrapper {
+        height: 240px;
+    }
+}

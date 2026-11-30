@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}Sign In | ICT 07 OJT Manager{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center" style="min-height: 75vh;">
+    <div class="col-12 col-sm-9 col-md-6 col-lg-4">
+        <div class="card shadow-sm border-0 rounded-4">
+            <div class="card-body p-4 p-md-5">
+                <h4 class="fw-bold mb-1 text-center">OJT & Capstone Tracker</h4>
+                <p class="text-muted text-center small mb-4">Sign in with your Trainee or Mentor account</p>
+
+                {% if error_message %}
+                <div class="alert alert-danger py-2 small" role="alert">{{ error_message }}</div>
+                {% endif %}
+
+                <form method="post" action="{% url 'login' %}" novalidate class="needs-validation">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="username" class="form-label fw-semibold">Username</label>
+                        <input type="text" class="form-control" id="username" name="username" required autofocus>
+                        <div class="invalid-feedback">Please enter your username.</div>
+                    </div>
+                    <div class="mb-4">
+                        <label for="password" class="form-label fw-semibold">Password</label>
+                        <input type="password" class="form-control" id="password" name="password" required>
+                        <div class="invalid-feedback">Please enter your password.</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">Sign In</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
