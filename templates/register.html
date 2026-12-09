@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block title %}Create Account | ICT 07 OJT Manager{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center py-4" style="min-height: 75vh;">
+    <div class="col-12 col-sm-10 col-md-7 col-lg-5">
+        <div class="card shadow-sm border-0 rounded-4">
+            <div class="card-body p-4 p-md-5">
+                <h4 class="fw-bold mb-1 text-center">Create an Account</h4>
+                <p class="text-muted text-center small mb-4">Register as a Student Trainee or Faculty / Industry Mentor</p>
+
+                {% if error_message %}
+                <div class="alert alert-danger py-2 small" role="alert">{{ error_message }}</div>
+                {% endif %}
+
+                {% if form.errors %}
+                <div class="alert alert-danger py-2 small" role="alert">
+                    Please correct the errors below.
+                </div>
+                {% endif %}
+
+                <form method="post" action="{% url 'register' %}" novalidate class="needs-validation">
+                    {% csrf_token %}
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="first_name" class="form-label fw-semibold">First Name</label>
+                            <input type="text" class="form-control" id="first_name" name="first_name"
+                                   value="{{ request.POST.first_name|default:'' }}" required autofocus>
+                            <div class="invalid-feedback">Please enter your first name.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="last_name" class="form-label fw-semibold">Last Name</label>
+                            <input type="text" class="form-control" id="last_name" name="last_name"
+                                   value="{{ request.POST.last_name|default:'' }}" required>
+                            <div class="invalid-feedback">Please enter your last name.</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="username" class="form-label fw-semibold">Username</label>
+                        <input type="text" class="form-control" id="username" name="username"
+                               value="{{ request.POST.username|default:'' }}" required>
+                        <div class="invalid-feedback">Please choose a username.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="email" class="form-label fw-semibold">Email Address</label>
+                        <input type="email" class="form-control" id="email" name="email"
+                               value="{{ request.POST.email|default:'' }}" required>
+                        <div class="invalid-feedback">Please enter a valid email address.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="role" class="form-label fw-semibold">Role</label>
+                        <select class="form-select" id="role" name="role" required>
+                            <option value="" disabled {% if not request.POST.role %}selected{% endif %}>Select your role...</option>
+                            <option value="student" {% if request.POST.role == 'student' %}selected{% endif %}>Student Trainee</option>
+                            <option value="mentor" {% if request.POST.role == 'mentor' %}selected{% endif %}>Faculty / Industry Mentor</option>
+                        </select>
+                        <div class="invalid-feedback">Please select a role.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="password" class="form-label fw-semibold">Password</label>
+                        <input type="password" class="form-control" id="password" name="password" required>
+                        <div class="invalid-feedback">Please enter a password.</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="confirm_password" class="form-label fw-semibold">Confirm Password</label>
+                        <input type="password" class="form-control" id="confirm_password" name="confirm_password" required>
+                        <div class="invalid-feedback">Please confirm your password.</div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">Register</button>
+                </form>
+
+                <p class="text-center text-muted small mt-4 mb-0">
+                    Already have an account? <a href="{% url 'login' %}" class="fw-semibold text-decoration-none">Sign In</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

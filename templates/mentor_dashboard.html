@@ -31,15 +31,29 @@
                         </thead>
                         <tbody id="mentorTraineesTableBody">
                             {% for intern in interns %}
+                            {% widthratio intern.approved_hours intern.required_hours 100 as pct %}
                             <tr>
                                 <td>
                                     <div class="fw-semibold">{{ intern.user.get_full_name|default:intern.user.username }}</div>
                                     <div class="small text-muted">{{ intern.student_id_number }}</div>
                                 </td>
                                 <td class="small">{{ intern.company_name }} ({{ intern.department }})</td>
-                                <td class="fw-semibold">{{ intern.approved_hours }} / {{ intern.required_hours }} hrs</td>
+                                <td style="min-width: 165px;">
+                                    <div class="d-flex justify-content-between small fw-semibold mb-1">
+                                        <span>{{ intern.approved_hours }} / {{ intern.required_hours }} hrs</span>
+                                        <span class="text-muted">{{ pct|default:0 }}%</span>
+                                    </div>
+                                    <div class="progress" style="height: 6px;">
+                                        <div class="progress-bar {% if intern.approved_hours >= intern.required_hours %}bg-success{% elif pct|add:0 < 50 %}bg-danger{% else %}bg-primary{% endif %}"
+                                             role="progressbar"
+                                             style="width: {% if pct|add:0 > 100 %}100{% else %}{{ pct|default:0 }}{% endif %}%;"
+                                             aria-valuenow="{{ pct|default:0 }}"
+                                             aria-valuemin="0"
+                                             aria-valuemax="100">
+                                        </div>
+                                    </div>
+                                </td>
                                 <td>
-                                    {% widthratio intern.approved_hours intern.required_hours 100 as pct %}
                                     {% if intern.approved_hours >= intern.required_hours %}
                                     <span class="badge bg-success">Completed</span>
                                     {% elif pct|add:0 < 50 %}
@@ -78,8 +92,9 @@
 
 <!-- Pending Daily Logs Verification -->
 <div class="card shadow-sm border-0 mb-4">
-    <div class="card-header bg-white py-3">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
         <h5 class="fw-bold mb-0">Pending Daily Logs Awaiting Verification</h5>
+        <span class="badge bg-warning text-dark">{{ pending_logs|length }} Pending</span>
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
@@ -124,8 +139,9 @@
     <!-- Weekly PDF Milestone Grading -->
     <div class="col-12 col-lg-7">
         <div class="card shadow-sm border-0 h-100">
-            <div class="card-header bg-white py-3">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
                 <h5 class="fw-bold mb-0">Weekly PDF Milestone Submissions</h5>
+                <span class="badge bg-light text-dark border">{{ reports|length }} Total</span>
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive">
@@ -142,25 +158,30 @@
                         <tbody>
                             {% for report in reports %}
                             <tr>
-                                <td class="fw-semibold">{{ report.intern.user.get_full_name|default:report.intern.user.username }}</td>
+                                <td>
+                                    <div class="fw-semibold">{{ report.intern.user.get_full_name|default:report.intern.user.username }}</div>
+                                    {% if report.feedback %}
+                                    <div class="small text-muted text-truncate" style="max-width: 190px;" title="{{ report.feedback }}">{{ report.feedback }}</div>
+                                    {% endif %}
+                                </td>
                                 <td>Week {{ report.week_number }}</td>
                                 <td><a href="{{ report.pdf_file.url }}" target="_blank" class="btn btn-outline-secondary btn-sm">View PDF</a></td>
                                 <td id="report-grade-badge-{{ report.id }}">
-                                    {% if report.milestone_grade %}
+                                    {% if report.milestone_grade is not None %}
                                     <span class="badge bg-success">{{ report.milestone_grade }}%</span>
                                     {% else %}
                                     <span class="badge bg-secondary">Ungraded</span>
                                     {% endif %}
                                 </td>
                                 <td class="text-end">
-                                    <button class="btn btn-primary btn-sm btn-open-grade"
+                                    <button class="btn {% if report.milestone_grade is not None %}btn-outline-primary{% else %}btn-primary{% endif %} btn-sm btn-open-grade"
                                             data-report-id="{{ report.id }}"
                                             data-week="{{ report.week_number }}"
                                             data-grade="{{ report.milestone_grade|default:'' }}"
                                             data-feedback="{{ report.feedback }}"
                                             data-bs-toggle="modal"
                                             data-bs-target="#gradeReportModal">
-                                        Grade
+                                        {% if report.milestone_grade is not None %}Edit Grade{% else %}Grade{% endif %}
                                     </button>
                                 </td>
                             </tr>
@@ -185,7 +206,14 @@
             <ul class="list-group list-group-flush small">
                 {% for audit in audit_logs %}
                 <li class="list-group-item">
-                    <div class="fw-semibold text-dark">{{ audit.action }}</div>
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <div class="fw-semibold text-dark">{{ audit.action }}</div>
+                        {% if "HTTP 200" in audit.action %}
+                        <span class="badge bg-success-subtle text-success border border-success-subtle">200</span>
+                        {% elif "HTTP 4" in audit.action or "HTTP 5" in audit.action %}
+                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Error</span>
+                        {% endif %}
+                    </div>
                     <div class="text-muted">{{ audit.user.username|default:"Anonymous" }} &bull; IP: {{ audit.ip_address }} &bull; {{ audit.created_at|date:"Y-m-d H:i:s" }}</div>
                 </li>
                 {% empty %}

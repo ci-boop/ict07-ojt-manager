@@ -18,24 +18,33 @@
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse justify-content-end d-none d-lg-flex">
-                <ul class="navbar-nav align-items-center gap-3">
-                    <li class="nav-item text-white-50 small">
-                        Signed in as <strong class="text-white">{{ request.user.get_full_name|default:request.user.username }}</strong>
-                        <span class="badge bg-light text-dark ms-1">{{ request.user.role }}</span>
-                    </li>
-                    <li class="nav-item">
-                        <a class="btn btn-outline-light btn-sm" href="{% url 'export_dtr_csv' %}">Export CSV</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="btn btn-warning btn-sm fw-semibold" href="{% url 'export_dtr_pdf' %}">Export PDF</a>
-                    </li>
-                    <li class="nav-item">
-                        <form method="post" action="{% url 'logout' %}" class="d-inline">
-                            {% csrf_token %}
-                            <button type="submit" class="btn btn-danger btn-sm">Logout</button>
-                        </form>
-                    </li>
-                </ul>
+                <div class="d-flex align-items-center gap-2 ms-auto">
+                    <!-- Single Export Dropdown -->
+                    <div class="dropdown">
+                        <button class="btn btn-outline-light btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            Export DTR
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                            <li><a class="dropdown-item" href="{% url 'export_dtr_csv' %}">Download CSV (.csv)</a></li>
+                            <li><a class="dropdown-item" href="{% url 'export_dtr_pdf' %}">Download PDF (.pdf)</a></li>
+                        </ul>
+                    </div>
+
+                    <div class="vr text-white opacity-25 mx-1"></div>
+
+                    <!-- User Info & Subtle Logout -->
+                    <div class="d-flex align-items-center gap-2 text-white">
+                        <span class="small fw-semibold">{{ request.user.get_full_name|default:request.user.username }}</span>
+                        <span class="badge rounded-pill bg-white bg-opacity-10 text-white border border-light border-opacity-25 fw-normal">
+                            {{ request.user.role }}
+                        </span>
+                    </div>
+
+                    <button type="button" class="btn btn-sm btn-link text-white-50 text-decoration-none px-2"
+                            data-bs-toggle="modal" data-bs-target="#logoutConfirmModal">
+                        Logout
+                    </button>
+                </div>
             </div>
             {% endif %}
         </div>
@@ -55,10 +64,32 @@
             </div>
             <a class="btn btn-outline-primary w-100" href="{% url 'export_dtr_csv' %}">Download Verified DTR (CSV)</a>
             <a class="btn btn-warning w-100 fw-semibold" href="{% url 'export_dtr_pdf' %}">Download Verified DTR (PDF)</a>
-            <form method="post" action="{% url 'logout' %}" class="mt-auto">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-danger w-100">Logout</button>
-            </form>
+            <button type="button" class="btn btn-danger w-100 mt-auto"
+                    data-bs-toggle="modal" data-bs-target="#logoutConfirmModal">
+                Logout
+            </button>
+        </div>
+    </div>
+
+    <!-- Logout Confirmation Modal -->
+    <div class="modal fade" id="logoutConfirmModal" tabindex="-1" aria-labelledby="logoutConfirmModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header border-0 pb-1">
+                    <h6 class="modal-title fw-bold" id="logoutConfirmModalLabel">Confirm Logout</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body small text-muted pt-1">
+                    Are you sure you want to log out of your OJT Manager session?
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <form method="post" action="{% url 'logout' %}" class="m-0">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger btn-sm fw-semibold">Yes, Logout</button>
+                    </form>
+                </div>
+            </div>
         </div>
     </div>
     {% endif %}

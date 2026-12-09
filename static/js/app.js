@@ -47,21 +47,46 @@ document.addEventListener('DOMContentLoaded', () => {
         tdHours.textContent = log.rendered_hours;
 
         const tdTask = document.createElement('td');
-        tdTask.textContent = log.task_description;
+        const taskDiv = document.createElement('div');
+        taskDiv.textContent = log.task_description;
+        tdTask.appendChild(taskDiv);
+
+        if (log.mentor_remarks) {
+            const remarkDiv = document.createElement('div');
+            remarkDiv.className = 'small text-muted bg-light border-start border-2 border-primary ps-2 py-1 mt-1 rounded-end';
+            const prefix = document.createElement('span');
+            prefix.className = 'fw-semibold text-dark';
+            prefix.textContent = 'Mentor: ';
+            remarkDiv.append(prefix, log.mentor_remarks);
+            tdTask.appendChild(remarkDiv);
+        }
 
         const tdStatus = document.createElement('td');
         const badge = document.createElement('span');
-        badge.className = 'badge bg-warning text-dark';
+        if (log.status === 'APPROVED') {
+            badge.className = 'badge bg-success';
+        } else if (log.status === 'REJECTED') {
+            badge.className = 'badge bg-danger';
+        } else {
+            badge.className = 'badge bg-warning text-dark';
+        }
         badge.textContent = log.status;
         tdStatus.appendChild(badge);
 
         const tdAction = document.createElement('td');
         tdAction.className = 'text-end';
-        const delBtn = document.createElement('button');
-        delBtn.className = 'btn btn-outline-danger btn-sm btn-delete-log';
-        delBtn.dataset.logId = log.id;
-        delBtn.textContent = 'Delete';
-        tdAction.appendChild(delBtn);
+        if (log.status === 'PENDING') {
+            const delBtn = document.createElement('button');
+            delBtn.className = 'btn btn-outline-danger btn-sm btn-delete-log';
+            delBtn.dataset.logId = log.id;
+            delBtn.textContent = 'Delete';
+            tdAction.appendChild(delBtn);
+        } else {
+            const lockedBadge = document.createElement('span');
+            lockedBadge.className = 'badge bg-light text-muted border fw-normal';
+            lockedBadge.textContent = 'Locked';
+            tdAction.appendChild(lockedBadge);
+        }
 
         tr.append(tdDate, tdTime, tdHours, tdTask, tdStatus, tdAction);
         return tr;
@@ -90,6 +115,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         existingRow.replaceWith(buildStudentLogRow(data.log));
                     }
                 }
+                renderAnalyticsChart();
             } catch (err) {
                 showToast(err.message, true);
             } finally {
@@ -127,6 +153,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 createLogForm.classList.remove('was-validated');
                 bootstrap.Modal.getInstance(document.getElementById('addLogModal'))?.hide();
                 showToast(data.message);
+                renderAnalyticsChart();
             } catch (err) {
                 showToast(err.message, true);
             }
@@ -177,7 +204,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.getElementById(`report-item-${data.report.week_number}`)?.remove();
 
                 const li = document.createElement('li');
-                li.className = 'list-group-item d-flex justify-content-between align-items-center';
+                li.className = 'list-group-item d-flex justify-content-between align-items-start gap-2';
                 li.id = `report-item-${data.report.week_number}`;
 
                 const leftDiv = document.createElement('div');
@@ -246,14 +273,42 @@ document.addEventListener('DOMContentLoaded', () => {
                     tdComp.className = 'small';
                     tdComp.textContent = `${t.company} (${t.department})`;
 
+                    const pct = Math.min(Math.max(Number(t.percentage || 0), 0), 100);
+                    const colorClass = t.risk_code === 'completed' ? 'bg-success' : t.risk_code === 'behind' ? 'bg-danger' : 'bg-primary';
+
                     const tdHours = document.createElement('td');
-                    tdHours.className = 'fw-semibold';
-                    tdHours.textContent = `${t.approved_hours.toFixed(2)} / ${t.required_hours.toFixed(2)} hrs`;
+                    tdHours.style.minWidth = '165px';
+
+                    const labelRow = document.createElement('div');
+                    labelRow.className = 'd-flex justify-content-between small fw-semibold mb-1';
+
+                    const hoursSpan = document.createElement('span');
+                    hoursSpan.textContent = `${t.approved_hours.toFixed(2)} / ${t.required_hours.toFixed(2)} hrs`;
+
+                    const pctSpan = document.createElement('span');
+                    pctSpan.className = 'text-muted';
+                    pctSpan.textContent = `${pct}%`;
+
+                    labelRow.append(hoursSpan, pctSpan);
+
+                    const progressWrap = document.createElement('div');
+                    progressWrap.className = 'progress';
+                    progressWrap.style.height = '6px';
+
+                    const bar = document.createElement('div');
+                    bar.className = `progress-bar ${colorClass}`;
+                    bar.role = 'progressbar';
+                    bar.style.width = `${pct}%`;
+                    bar.setAttribute('aria-valuenow', String(pct));
+                    bar.setAttribute('aria-valuemin', '0');
+                    bar.setAttribute('aria-valuemax', '100');
+
+                    progressWrap.appendChild(bar);
+                    tdHours.append(labelRow, progressWrap);
 
                     const tdBadge = document.createElement('td');
                     const badge = document.createElement('span');
-                    const badgeClass = t.risk_code === 'completed' ? 'bg-success' : t.risk_code === 'behind' ? 'bg-danger' : 'bg-primary';
-                    badge.className = `badge ${badgeClass}`;
+                    badge.className = `badge ${colorClass}`;
                     badge.textContent = t.risk_label;
                     tdBadge.appendChild(badge);
 
@@ -284,6 +339,18 @@ document.addEventListener('DOMContentLoaded', () => {
                     body: JSON.stringify({ status: decision, remarks }),
                 });
                 row?.remove();
+                const remainingRows = pendingLogsBody.querySelectorAll('tr[id^="mentor-log-row-"]').length;
+                if (remainingRows === 0) {
+                    pendingLogsBody.replaceChildren();
+                    const emptyTr = document.createElement('tr');
+                    emptyTr.id = 'noPendingLogsRow';
+                    const emptyTd = document.createElement('td');
+                    emptyTd.colSpan = 6;
+                    emptyTd.className = 'text-center text-muted py-4';
+                    emptyTd.textContent = 'All submitted daily logs have been reviewed.';
+                    emptyTr.appendChild(emptyTd);
+                    pendingLogsBody.appendChild(emptyTr);
+                }
                 showToast(data.message);
                 renderAnalyticsChart();
             } catch (err) {
@@ -327,6 +394,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     badge.textContent = `${data.milestone_grade}%`;
                     cell.replaceChildren(badge);
                 }
+                const openBtn = document.querySelector(`.btn-open-grade[data-report-id="${reportId}"]`);
+                if (openBtn) {
+                    openBtn.dataset.grade = data.milestone_grade;
+                    openBtn.dataset.feedback = feedback;
+                    openBtn.textContent = 'Edit Grade';
+                    openBtn.classList.replace('btn-primary', 'btn-outline-primary');
+                }
+                gradeForm.classList.remove('was-validated');
                 bootstrap.Modal.getInstance(document.getElementById('gradeReportModal'))?.hide();
                 showToast(data.message);
             } catch (err) {
@@ -346,6 +421,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (hoursChartInstance) {
                 hoursChartInstance.destroy();
             }
+            const isSingleTrainee = Array.isArray(data.labels) && data.labels.length === 1;
             hoursChartInstance = new Chart(canvas, {
                 type: 'bar',
                 data: {
@@ -355,19 +431,22 @@ document.addEventListener('DOMContentLoaded', () => {
                             label: 'Approved Hours',
                             data: data.approved,
                             backgroundColor: '#198754',
+                            maxBarThickness: 56,
                         },
                         {
                             label: 'Remaining Hours',
                             data: data.remaining,
                             backgroundColor: '#cbd5e1',
+                            maxBarThickness: 56,
                         },
                     ],
                 },
                 options: {
+                    indexAxis: isSingleTrainee ? 'y' : 'x',
                     responsive: true,
                     maintainAspectRatio: false,
                     scales: {
-                        x: { stacked: true },
+                        x: { stacked: true, beginAtZero: true },
                         y: { stacked: true, beginAtZero: true },
                     },
                 },
